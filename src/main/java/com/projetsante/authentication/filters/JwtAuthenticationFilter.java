@@ -41,8 +41,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(auth);
                 }
             } catch (Exception e) {
-                // Token invalide ou expiré — on laisse passer sans authentification
-                // Spring Security bloquera si la route nécessite une authentification
+                // Token invalide ou expirÃ© â€” on laisse passer sans authentification
+                // Spring Security bloquera si la route nÃ©cessite une authentification
             }
         }
 

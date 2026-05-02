@@ -15,13 +15,13 @@ public class AuthController {
 
     private final AuthService authService;
 
-    // POST /auth/login → renvoie un token JWT
+    // POST /auth/login â†’ renvoie un token JWT
     @PostMapping("/login")
     public ResponseEntity<TokenResource> login(@RequestBody LoginResource loginResource) {
         return ResponseEntity.ok(authService.connecter(loginResource));
     }
 
-    // POST /auth/register → crée un nouveau compte professionnel
+    // POST /auth/register â†’ crÃ©e un nouveau compte professionnel
     @PostMapping("/register")
     public ResponseEntity<Void> register(@RequestBody CreateCompteResource resource) {
         authService.creerCompte(resource);

@@ -20,8 +20,13 @@ public class Questionnaire {
     @Column(name = "id_questionnaire")
     private UUID id;
 
-    @Column(name = "id_patiente", nullable = false)
-    private UUID patienteId;
+    // Lien vers la patiente (VARCHAR(8) — système patient-service)
+    @Column(name = "id_patiente", nullable = false, length = 8)
+    private String patienteId;
+
+    // Lien vers la grossesse spécifique
+    @Column(name = "id_grossesse")
+    private Long grossesseId;
 
     @Column(name = "date_creation")
     private LocalDateTime dateCreation;
@@ -33,7 +38,7 @@ public class Questionnaire {
     @Enumerated(EnumType.STRING)
     private Statut statut = Statut.BROUILLON;
 
-    // Informations démographiques
+    // === Informations démographiques ===
     @Column(name = "date_accouchement_prevue")
     private LocalDate dateAccouchementPrevue;
 
@@ -46,14 +51,23 @@ public class Questionnaire {
     @Column(name = "personne_transport")
     private String personneTransport;
 
-    // Âge et facteurs
+    @Column(name = "lieu_prevu_accouchement")
+    private String lieuPrevuAccouchement;
+
+    @Column(name = "date_dernieres_regles")
+    private LocalDate dateDernierRegles;
+
+    @Column(name = "semaines_amenorrhees")
+    private Integer semainesAmenorrhees;
+
+    // === Âge et facteurs de risque ===
     @Column(name = "age")
     private Integer age;
 
     @Column(name = "age_risque")
     private Boolean ageRisque;
 
-    // Grossesse
+    // === Grossesse ===
     @Column(name = "grossesse_multiple")
     private Boolean grossesseMultiple;
 
@@ -63,22 +77,51 @@ public class Questionnaire {
     @Column(name = "couple_stable")
     private Boolean coupleStable;
 
-    @Column(name = "grossesse_desire")
-    private Boolean grossesseDesire;
+    @Column(name = "grossesse_desiree")
+    private Boolean grossesseDesiree;
 
-    // Mode de vie
+    // === Mode de vie ===
     @Column(name = "milieu_vie")
     private String milieuVie;
 
     @Column(name = "allaitement")
-    private Boolean allaitement;
+    private String allaitement; // NATUREL, ARTIFICIEL, NON
 
     @Column(name = "alcool")
     private Boolean alcool;
 
-    // Symptômes et signes
+    // === Groupe sanguin ===
+    @Column(name = "groupe_sanguin_mere")
+    private String groupeSanguinMere;
+
+    @Column(name = "rhesus_mere")
+    private String rhesusMere; // POSITIF, NEGATIF
+
+    @Column(name = "groupe_sanguin_pere")
+    private String groupeSanguinPere;
+
+    @Column(name = "rhesus_pere")
+    private String rhesusPere; // POSITIF, NEGATIF
+
+    // === Fraterie ===
+    @Column(name = "nb_enfants_total")
+    private Integer nbEnfantsTotal;
+
+    @Column(name = "nb_enfants_decedes")
+    private Integer nbEnfantsDecedes;
+
+    @Column(name = "causes_deces_enfants")
+    private String causesDeces;
+
+    // === Symptômes et signes ===
     @Column(name = "imc")
     private Double imc;
+
+    @Column(name = "poids")
+    private Double poids;
+
+    @Column(name = "taille")
+    private Double taille;
 
     @Column(name = "saignements")
     private String saignements;
@@ -95,18 +138,33 @@ public class Questionnaire {
     @Column(name = "depigmentation_peau")
     private Boolean depigmentationPeau;
 
-    // Examen clinique
+    @Column(name = "mutilations")
+    private Boolean mutilations;
+
+    @Column(name = "maltraitance")
+    private Boolean maltraitance;
+
+    @Column(name = "drogues")
+    private Boolean drogues;
+
+    // === Examen clinique ===
     @Column(name = "touche_vaginal_perimetre")
     private Integer toucheVaginalPerimetre;
 
     @Column(name = "touche_vaginal_hauteur_uterine")
     private Integer toucheVaginalHauteurUterine;
 
-    // Observations
-    @Column(name = "observance_medicaments")
-    private Boolean observanceMedicaments;
+    @Column(name = "position_foetus")
+    private String positionFoetus;
 
-    // Pathologies (CPPDN)
+    // === Observance médicamenteuse ===
+    @Column(name = "observance_fer")
+    private Boolean observanceFer;
+
+    @Column(name = "observance_acide_folique")
+    private Boolean observanceAcideFolique;
+
+    // === Pathologies (CPDPN) ===
     @Column(name = "hypertension_systolique")
     private Integer hypertensionSystolique;
 
@@ -114,9 +172,12 @@ public class Questionnaire {
     private Integer hypertensionDiastolique;
 
     @Column(name = "dreapanocytose")
-    private Boolean dreapanocytose;
+    private Boolean drepanocytose;
 
-    // Diabète
+    @Column(name = "antecedent_psychiatrique")
+    private Boolean antecedentPsychiatrique;
+
+    // === Diabète ===
     @Column(name = "diabete_preexistant")
     private Boolean diabetePreexistant;
 
@@ -132,7 +193,7 @@ public class Questionnaire {
     @Column(name = "diabete_gestationnel_description")
     private String diabeteGestationelDescription;
 
-    // Examens biologiques
+    // === Examens biologiques ===
     @Column(name = "bandelette")
     private Boolean bandelette;
 
@@ -166,31 +227,24 @@ public class Questionnaire {
     @Column(name = "glycemie")
     private Boolean glycemie;
 
-    // Groupes sanguins
-    @Column(name = "groupe_sanguin_mere")
-    private String groupeSanguinMere;
+    // === Vaccinations ===
+    @Column(name = "vaccin_antitetanique")
+    private String vaccinAntitetanique; // NON_RECU, EN_COURS, RAPPEL_A_FAIRE, A_JOUR
 
-    @Column(name = "rhesus_mere")
-    private String rhesusMere;
+    @Column(name = "vaccin_antipalludique")
+    private String vaccinAntipalludique;
 
-    @Column(name = "groupe_sanguin_pere")
-    private String groupeSanguinPere;
+    @Column(name = "vaccin_coqueluche")
+    private String vaccinCoqueluche;
 
-    @Column(name = "rhesus_pere")
-    private String rhesusPere;
+    // === Conclusion médecin ===
+    @Column(name = "notes_medecin", columnDefinition = "TEXT")
+    private String notesMedecin;
 
-    // Position fœtus
-    @Column(name = "position_foetus")
-    private String positionFoetus;
+    @Column(name = "suivi_intensif_conseille")
+    private Boolean suiviIntensifConseille;
 
-    // Vaccinations
-    @Column(name = "vaccinations")
-    private String vaccinations;
-
-    @Column(name = "antecedent_psychiatrique")
-    private Boolean antecedentPsychiatrique;
-
-    // Relations avec les antécédents
+    // === Relations ===
     @OneToMany(mappedBy = "questionnaire", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<QuestionnaireAntecedentMedical> antecedentsMedicaux;
 

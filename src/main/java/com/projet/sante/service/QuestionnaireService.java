@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -15,387 +16,203 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Transactional
 public class QuestionnaireService {
+
     private final QuestionnaireRepository questionnaireRepository;
     private final QuestionnaireAntecedentMedicalRepository antecedentMedicalRepository;
     private final QuestionnaireAntecedentObstretriqueRepository antecedentObstretriqueRepository;
     private final QuestionnaireTraitementRepository traitementRepository;
 
-    /**
-     * Créer un nouveau questionnaire pour une patiente
-     */
-    public QuestionnaireDTO creerQuestionnaire(UUID patienteId) {
-        Questionnaire questionnaire = new Questionnaire();
-        questionnaire.setPatienteId(patienteId);
-        questionnaire.setStatut(Questionnaire.Statut.BROUILLON);
-
-        Questionnaire saved = questionnaireRepository.save(questionnaire);
-        return entityToDTO(saved);
+    public List<Questionnaire> getQuestionnairesByPatiente(String patienteId) {
+        return questionnaireRepository.findByPatienteIdOrderByDateCreationDesc(patienteId);
     }
 
-    /**
-     * Récupérer un questionnaire par son ID
-     */
-    public QuestionnaireDTO getQuestionnaire(UUID id) {
-        Questionnaire questionnaire = questionnaireRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Questionnaire non trouvé"));
-        return entityToDTO(questionnaire);
+    public Questionnaire getQuestionnaireByGrossesse(Long grossesseId) {
+        return questionnaireRepository.findFirstByGrossesseIdOrderByDateCreationDesc(grossesseId)
+                .orElse(null);
     }
 
-    /**
-     * Récupérer tous les questionnaires d'une patiente
-     */
-    public List<QuestionnaireDTO> getQuestionnairesByPatiente(UUID patienteId) {
-        List<Questionnaire> questionnaires = questionnaireRepository.findByPatienteIdOrderByDateCreationDesc(patienteId);
-        return questionnaires.stream().map(this::entityToDTO).collect(Collectors.toList());
+    public Questionnaire getDossierPatiente(String patienteId) {
+        return questionnaireRepository
+                .findFirstByPatienteIdAndGrossesseIdIsNullOrderByDateCreationDesc(patienteId)
+                .orElse(null);
     }
 
-    /**
-     * Récupérer le questionnaire actif (le plus récent) d'une patiente
-     */
-    public QuestionnaireDTO getQuestionnaireActif(UUID patienteId) {
-        Questionnaire questionnaire = questionnaireRepository.findFirstByPatienteIdOrderByDateCreationDesc(patienteId)
-                .orElseThrow(() -> new RuntimeException("Aucun questionnaire trouvé pour cette patiente"));
-        return entityToDTO(questionnaire);
+    public Questionnaire sauvegarderDossierPatiente(String patienteId, QuestionnaireDTO dto) {
+        Questionnaire q;
+        if (dto.getId() != null) {
+            q = questionnaireRepository.findById(dto.getId()).orElse(new Questionnaire());
+        } else {
+            q = questionnaireRepository
+                    .findFirstByPatienteIdAndGrossesseIdIsNullOrderByDateCreationDesc(patienteId)
+                    .orElse(new Questionnaire());
+        }
+        q.setPatienteId(patienteId);
+        q.setGrossesseId(null);
+        if (q.getStatut() == null) q.setStatut(Questionnaire.Statut.BROUILLON);
+        applyDTO(dto, q);
+        if (dto.getAntecedentMedical() != null) {
+            if (q.getId() != null) antecedentMedicalRepository.deleteByQuestionnaireId(q.getId());
+            q.setAntecedentsMedicaux(dto.getAntecedentMedical().stream()
+                    .map(a -> new QuestionnaireAntecedentMedical(null, q, a))
+                    .collect(Collectors.toList()));
+        }
+        if (dto.getAntecedentObstetrique() != null) {
+            if (q.getId() != null) antecedentObstretriqueRepository.deleteByQuestionnaireId(q.getId());
+            q.setAntecedentsObstetrique(dto.getAntecedentObstetrique().stream()
+                    .map(a -> new QuestionnaireAntecedentObstetrique(null, q, a))
+                    .collect(Collectors.toList()));
+        }
+        if (dto.getTraitementsMedicaux() != null) {
+            if (q.getId() != null) traitementRepository.deleteByQuestionnaireId(q.getId());
+            q.setTraitements(dto.getTraitementsMedicaux().stream()
+                    .map(t -> new QuestionnaireTraitement(null, q, t))
+                    .collect(Collectors.toList()));
+        }
+        return questionnaireRepository.save(q);
     }
 
-    /**
-     * Sauvegarder/mettre à jour un questionnaire
-     */
-    public QuestionnaireDTO sauvegarderQuestionnaire(UUID patienteId, QuestionnaireDTO dto) {
-        Questionnaire questionnaire;
+    public Questionnaire sauvegarderQuestionnaire(String patienteId, Long grossesseId, QuestionnaireDTO dto) {
+        Questionnaire q;
 
         if (dto.getId() != null) {
-            questionnaire = questionnaireRepository.findByIdAndPatienteId(dto.getId(), patienteId)
-                    .orElseThrow(() -> new RuntimeException("Questionnaire non trouvé"));
+            q = questionnaireRepository.findById(dto.getId())
+                    .orElse(new Questionnaire());
         } else {
-            questionnaire = new Questionnaire();
-            questionnaire.setPatienteId(patienteId);
-            questionnaire.setStatut(Questionnaire.Statut.BROUILLON);
+            // Chercher un questionnaire existant pour cette grossesse
+            q = questionnaireRepository
+                    .findFirstByGrossesseIdOrderByDateCreationDesc(grossesseId)
+                    .orElse(new Questionnaire());
         }
 
-        // Mettre à jour les champs
-        dtoToEntity(dto, questionnaire);
+        q.setPatienteId(patienteId);
+        q.setGrossesseId(grossesseId);
+        if (q.getStatut() == null) q.setStatut(Questionnaire.Statut.BROUILLON);
 
-        // Mettre à jour les antécédents
+        applyDTO(dto, q);
+
+        // Antécédents médicaux
         if (dto.getAntecedentMedical() != null) {
-            antecedentMedicalRepository.deleteByQuestionnaireId(questionnaire.getId());
-            if (!dto.getAntecedentMedical().isEmpty()) {
-                List<QuestionnaireAntecedentMedical> antecedents = dto.getAntecedentMedical().stream()
-                        .map(a -> new QuestionnaireAntecedentMedical(null, questionnaire, a))
-                        .collect(Collectors.toList());
-                antecedentMedicalRepository.saveAll(antecedents);
-            }
+            if (q.getId() != null) antecedentMedicalRepository.deleteByQuestionnaireId(q.getId());
+            q.setAntecedentsMedicaux(dto.getAntecedentMedical().stream()
+                    .map(a -> new QuestionnaireAntecedentMedical(null, q, a))
+                    .collect(Collectors.toList()));
         }
 
+        // Antécédents obstétricaux
         if (dto.getAntecedentObstetrique() != null) {
-            antecedentObstretriqueRepository.deleteByQuestionnaireId(questionnaire.getId());
-            if (!dto.getAntecedentObstetrique().isEmpty()) {
-                List<QuestionnaireAntecedentObstetrique> antecedents = dto.getAntecedentObstetrique().stream()
-                        .map(a -> new QuestionnaireAntecedentObstetrique(null, questionnaire, a))
-                        .collect(Collectors.toList());
-                antecedentObstretriqueRepository.saveAll(antecedents);
-            }
+            if (q.getId() != null) antecedentObstretriqueRepository.deleteByQuestionnaireId(q.getId());
+            q.setAntecedentsObstetrique(dto.getAntecedentObstetrique().stream()
+                    .map(a -> new QuestionnaireAntecedentObstetrique(null, q, a))
+                    .collect(Collectors.toList()));
         }
 
+        // Traitements
         if (dto.getTraitementsMedicaux() != null) {
-            traitementRepository.deleteByQuestionnaireId(questionnaire.getId());
-            if (!dto.getTraitementsMedicaux().isEmpty()) {
-                List<QuestionnaireTraitement> traitements = dto.getTraitementsMedicaux().stream()
-                        .map(t -> new QuestionnaireTraitement(null, questionnaire, t))
-                        .collect(Collectors.toList());
-                traitementRepository.saveAll(traitements);
-            }
-        }
-
-        Questionnaire saved = questionnaireRepository.save(questionnaire);
-        return entityToDTO(saved);
-    }
-
-    /**
-     * Valider un questionnaire
-     */
-    public QuestionnaireDTO validerQuestionnaire(UUID id) {
-        Questionnaire questionnaire = questionnaireRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Questionnaire non trouvé"));
-
-        questionnaire.setStatut(Questionnaire.Statut.VALIDE);
-        Questionnaire saved = questionnaireRepository.save(questionnaire);
-        return entityToDTO(saved);
-    }
-
-    /**
-     * Supprimer un questionnaire
-     */
-    public void supprimerQuestionnaire(UUID id) {
-        Questionnaire questionnaire = questionnaireRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Questionnaire non trouvé"));
-
-        // Les suppressions en cascade vont nettoyer les antécédents et traitements
-        questionnaireRepository.delete(questionnaire);
-    }
-
-    /**
-     * Cloner un questionnaire
-     */
-    public QuestionnaireDTO clonerQuestionnaire(UUID id) {
-        Questionnaire original = questionnaireRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Questionnaire non trouvé"));
-
-        Questionnaire clone = new Questionnaire();
-        clone.setPatienteId(original.getPatienteId());
-        clone.setStatut(Questionnaire.Statut.BROUILLON);
-
-        // Copier tous les champs
-        clone.setDateAccouchementPrevue(original.getDateAccouchementPrevue());
-        clone.setDateAccouchementEffective(original.getDateAccouchementEffective());
-        clone.setLieuResidence(original.getLieuResidence());
-        clone.setPersonneTransport(original.getPersonneTransport());
-        clone.setAge(original.getAge());
-        clone.setAgeRisque(original.getAgeRisque());
-        clone.setGrossesseMultiple(original.getGrossesseMultiple());
-        clone.setNombreGrossesses(original.getNombreGrossesses());
-        clone.setCoupleStable(original.getCoupleStable());
-        clone.setGrossesseDesire(original.getGrossesseDesire());
-        clone.setMilieuVie(original.getMilieuVie());
-        clone.setAllaitement(original.getAllaitement());
-        clone.setAlcool(original.getAlcool());
-        clone.setImc(original.getImc());
-        clone.setSaignements(original.getSaignements());
-        clone.setFievre(original.getFievre());
-        clone.setFebriciteMesure(original.getFebriciteMesure());
-        clone.setEcoulementLiquide(original.getEcoulementLiquide());
-        clone.setDepigmentationPeau(original.getDepigmentationPeau());
-        clone.setToucheVaginalPerimetre(original.getToucheVaginalPerimetre());
-        clone.setToucheVaginalHauteurUterine(original.getToucheVaginalHauteurUterine());
-        clone.setObservanceMedicaments(original.getObservanceMedicaments());
-        clone.setHypertensionSystolique(original.getHypertensionSystolique());
-        clone.setHypertensionDiastolique(original.getHypertensionDiastolique());
-        clone.setDreapanocytose(original.getDreapanocytose());
-        clone.setDiabetePreexistant(original.getDiabetePreexistant());
-        clone.setDiabetePreexistantJeun(original.getDiabetePreexistantJeun());
-        clone.setDiabetePreexistantPost2h(original.getDiabetePreexistantPost2h());
-        clone.setDiabeteGestationnel(original.getDiabeteGestationnel());
-        clone.setDiabeteGestationelDescription(original.getDiabeteGestationelDescription());
-        clone.setBandelette(original.getBandelette());
-        clone.setBandelettObservation(original.getBandelettObservation());
-        clone.setEchographie(original.getEchographie());
-        clone.setEchographieDescription(original.getEchographieDescription());
-        clone.setDosageBhcg(original.getDosageBhcg());
-        clone.setDosageBhcgObservation(original.getDosageBhcgObservation());
-        clone.setDoseAgglutinines(original.getDoseAgglutinines());
-        clone.setDoseAgglutininesObservation(original.getDoseAgglutininesObservation());
-        clone.setVih(original.getVih());
-        clone.setHepatite(original.getHepatite());
-        clone.setGlycemie(original.getGlycemie());
-        clone.setGroupeSanguinMere(original.getGroupeSanguinMere());
-        clone.setRhesusMere(original.getRhesusMere());
-        clone.setGroupeSanguinPere(original.getGroupeSanguinPere());
-        clone.setRhesusPere(original.getRhesusPere());
-        clone.setPositionFoetus(original.getPositionFoetus());
-        clone.setVaccinations(original.getVaccinations());
-        clone.setAntecedentPsychiatrique(original.getAntecedentPsychiatrique());
-
-        Questionnaire saved = questionnaireRepository.save(clone);
-        return entityToDTO(saved);
-    }
-
-    // Conversion Entity -> DTO
-    private QuestionnaireDTO entityToDTO(Questionnaire entity) {
-        QuestionnaireDTO dto = new QuestionnaireDTO();
-        dto.setId(entity.getId());
-        dto.setPatienteId(entity.getPatienteId());
-        dto.setDateCreation(entity.getDateCreation());
-        dto.setDateModification(entity.getDateModification());
-        dto.setStatut(entity.getStatut().toString());
-
-        dto.setDateAccouchementPrevue(entity.getDateAccouchementPrevue());
-        dto.setDateAccouchementEffective(entity.getDateAccouchementEffective());
-        dto.setLieuResidence(entity.getLieuResidence());
-        dto.setPersonneTransport(entity.getPersonneTransport());
-        dto.setAge(entity.getAge());
-        dto.setAgeRisque(entity.getAgeRisque());
-
-        // Antécédents
-        if (entity.getAntecedentsMedicaux() != null) {
-            dto.setAntecedentMedical(entity.getAntecedentsMedicaux().stream()
-                    .map(QuestionnaireAntecedentMedical::getAntecedent)
-                    .collect(Collectors.toList()));
-        }
-        if (entity.getAntecedentsObstetrique() != null) {
-            dto.setAntecedentObstetrique(entity.getAntecedentsObstetrique().stream()
-                    .map(QuestionnaireAntecedentObstetrique::getAntecedent)
-                    .collect(Collectors.toList()));
-        }
-        dto.setAntecedentPsychiatrique(entity.getAntecedentPsychiatrique());
-
-        dto.setGrossesseMultiple(entity.getGrossesseMultiple());
-        dto.setNombreGrossesses(entity.getNombreGrossesses());
-        dto.setCoupleStable(entity.getCoupleStable());
-        dto.setGrossesseDesire(entity.getGrossesseDesire());
-
-        dto.setMilieuVie(entity.getMilieuVie());
-        dto.setAllaitement(entity.getAllaitement());
-        dto.setAlcool(entity.getAlcool());
-
-        dto.setImc(entity.getImc());
-        dto.setSaignements(entity.getSaignements());
-        dto.setFievre(entity.getFievre());
-        dto.setFebriciteMesure(entity.getFebriciteMesure());
-        dto.setEcoulementLiquide(entity.getEcoulementLiquide());
-        dto.setDepigmentationPeau(entity.getDepigmentationPeau());
-
-        if (entity.getToucheVaginalPerimetre() != null || entity.getToucheVaginalHauteurUterine() != null) {
-            dto.setExamenClinique(new QuestionnaireDTO.ExamenCliniqueDTo(
-                    entity.getToucheVaginalPerimetre(),
-                    entity.getToucheVaginalHauteurUterine()
-            ));
-        }
-
-        dto.setObservanceMedicaments(entity.getObservanceMedicaments());
-
-        if (entity.getHypertensionSystolique() != null || entity.getHypertensionDiastolique() != null) {
-            dto.setHypertensionArterielle(new QuestionnaireDTO.HypertensionDTO(
-                    entity.getHypertensionSystolique(),
-                    entity.getHypertensionDiastolique()
-            ));
-        }
-        dto.setDreapanocytose(entity.getDreapanocytose());
-
-        if (entity.getDiabetePreexistant() != null && entity.getDiabetePreexistant()) {
-            dto.setDiabetePreexistant(new QuestionnaireDTO.DiabetePreexistantDTO(
-                    true,
-                    entity.getDiabetePreexistantJeun(),
-                    entity.getDiabetePreexistantPost2h()
-            ));
-        }
-
-        if (entity.getDiabeteGestationnel() != null && entity.getDiabeteGestationnel()) {
-            dto.setDiabeteGestationnel(new QuestionnaireDTO.DiabeteGestationelDTO(
-                    true,
-                    entity.getDiabeteGestationelDescription()
-            ));
-        }
-
-        if (entity.getBandelette() != null && entity.getBandelette()) {
-            dto.setBandelette(new QuestionnaireDTO.ExamenBiologiqueDTO(true, entity.getBandelettObservation()));
-        }
-
-        if (entity.getEchographie() != null && entity.getEchographie()) {
-            dto.setEchographie(new QuestionnaireDTO.ExamenBiologiqueDTO(true, entity.getEchographieDescription()));
-        }
-
-        if (entity.getDosageBhcg() != null && entity.getDosageBhcg()) {
-            dto.setDosageBHCG(new QuestionnaireDTO.ExamenBiologiqueDTO(true, entity.getDosageBhcgObservation()));
-        }
-
-        if (entity.getDoseAgglutinines() != null && entity.getDoseAgglutinines()) {
-            dto.setDoseAgglutinines(new QuestionnaireDTO.ExamenBiologiqueDTO(true, entity.getDoseAgglutininesObservation()));
-        }
-
-        dto.setVih(entity.getVih());
-        dto.setHepatite(entity.getHepatite());
-        dto.setGlycemie(entity.getGlycemie());
-
-        dto.setGroupeSanguinMere(entity.getGroupeSanguinMere());
-        dto.setRhesusMere(entity.getRhesusMere());
-        dto.setGroupeSanguinPere(entity.getGroupeSanguinPere());
-        dto.setRhesusPere(entity.getRhesusPere());
-
-        dto.setPositionFoetus(entity.getPositionFoetus());
-
-        if (entity.getTraitements() != null) {
-            dto.setTraitementsMedicaux(entity.getTraitements().stream()
-                    .map(QuestionnaireTraitement::getTraitement)
+            if (q.getId() != null) traitementRepository.deleteByQuestionnaireId(q.getId());
+            q.setTraitements(dto.getTraitementsMedicaux().stream()
+                    .map(t -> new QuestionnaireTraitement(null, q, t))
                     .collect(Collectors.toList()));
         }
 
-        dto.setVaccinations(entity.getVaccinations());
-
-        return dto;
+        return questionnaireRepository.save(q);
     }
 
-    // Conversion DTO -> Entity
-    private void dtoToEntity(QuestionnaireDTO dto, Questionnaire entity) {
-        entity.setDateAccouchementPrevue(dto.getDateAccouchementPrevue());
-        entity.setDateAccouchementEffective(dto.getDateAccouchementEffective());
-        entity.setLieuResidence(dto.getLieuResidence());
-        entity.setPersonneTransport(dto.getPersonneTransport());
-        entity.setAge(dto.getAge());
-        entity.setAgeRisque(dto.getAgeRisque());
-        entity.setGrossesseMultiple(dto.getGrossesseMultiple());
-        entity.setNombreGrossesses(dto.getNombreGrossesses());
-        entity.setCoupleStable(dto.getCoupleStable());
-        entity.setGrossesseDesire(dto.getGrossesseDesire());
-        entity.setMilieuVie(dto.getMilieuVie());
-        entity.setAllaitement(dto.getAllaitement());
-        entity.setAlcool(dto.getAlcool());
-        entity.setImc(dto.getImc());
-        entity.setSaignements(dto.getSaignements());
-        entity.setFievre(dto.getFievre());
-        entity.setFebriciteMesure(dto.getFebriciteMesure());
-        entity.setEcoulementLiquide(dto.getEcoulementLiquide());
-        entity.setDepigmentationPeau(dto.getDepigmentationPeau());
-        entity.setAntecedentPsychiatrique(dto.getAntecedentPsychiatrique());
+    public Questionnaire mettreAJour(UUID id, QuestionnaireDTO dto) {
+        Questionnaire q = questionnaireRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Questionnaire non trouvé : " + id));
+        applyDTO(dto, q);
+        return questionnaireRepository.save(q);
+    }
+
+    public void validerQuestionnaire(UUID id) {
+        Questionnaire q = questionnaireRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Questionnaire non trouvé"));
+        q.setStatut(Questionnaire.Statut.VALIDE);
+        questionnaireRepository.save(q);
+    }
+
+    // Applique le DTO vers l'entité (tous champs)
+    private void applyDTO(QuestionnaireDTO dto, Questionnaire q) {
+        if (dto.getDateAccouchementPrevue() != null) q.setDateAccouchementPrevue(dto.getDateAccouchementPrevue());
+        if (dto.getDateAccouchementEffective() != null) q.setDateAccouchementEffective(dto.getDateAccouchementEffective());
+        if (dto.getLieuResidence() != null) q.setLieuResidence(dto.getLieuResidence());
+        if (dto.getPersonneTransport() != null) q.setPersonneTransport(dto.getPersonneTransport());
+        if (dto.getLieuPrevuAccouchement() != null) q.setLieuPrevuAccouchement(dto.getLieuPrevuAccouchement());
+        if (dto.getDateDerniereRegles() != null) q.setDateDernierRegles(dto.getDateDerniereRegles());
+        if (dto.getSemainesAmenorrhees() != null) q.setSemainesAmenorrhees(dto.getSemainesAmenorrhees());
+        if (dto.getAge() != null) q.setAge(dto.getAge());
+        if (dto.getAgeRisque() != null) q.setAgeRisque(dto.getAgeRisque());
+        if (dto.getGrossesseMultiple() != null) q.setGrossesseMultiple(dto.getGrossesseMultiple());
+        if (dto.getNombreGrossesses() != null) q.setNombreGrossesses(dto.getNombreGrossesses());
+        if (dto.getCoupleStable() != null) q.setCoupleStable(dto.getCoupleStable());
+        if (dto.getGrossesseDesiree() != null) q.setGrossesseDesiree(dto.getGrossesseDesiree());
+        if (dto.getMilieuVie() != null) q.setMilieuVie(dto.getMilieuVie());
+        if (dto.getAllaitement() != null) q.setAllaitement(dto.getAllaitement());
+        if (dto.getAlcool() != null) q.setAlcool(dto.getAlcool());
+        if (dto.getDrogues() != null) q.setDrogues(dto.getDrogues());
+        if (dto.getMutilations() != null) q.setMutilations(dto.getMutilations());
+        if (dto.getMaltraitance() != null) q.setMaltraitance(dto.getMaltraitance());
+        if (dto.getGroupeSanguinMere() != null) q.setGroupeSanguinMere(dto.getGroupeSanguinMere());
+        if (dto.getRhesusMere() != null) q.setRhesusMere(dto.getRhesusMere());
+        if (dto.getGroupeSanguinPere() != null) q.setGroupeSanguinPere(dto.getGroupeSanguinPere());
+        if (dto.getRhesusPere() != null) q.setRhesusPere(dto.getRhesusPere());
+        if (dto.getNbEnfantsTotal() != null) q.setNbEnfantsTotal(dto.getNbEnfantsTotal());
+        if (dto.getNbEnfantsDecedes() != null) q.setNbEnfantsDecedes(dto.getNbEnfantsDecedes());
+        if (dto.getCausesDeces() != null) q.setCausesDeces(dto.getCausesDeces());
+        if (dto.getImc() != null) q.setImc(dto.getImc());
+        if (dto.getPoids() != null) q.setPoids(dto.getPoids());
+        if (dto.getTaille() != null) q.setTaille(dto.getTaille());
+        if (dto.getSaignements() != null) q.setSaignements(dto.getSaignements());
+        if (dto.getFievre() != null) q.setFievre(dto.getFievre());
+        if (dto.getFebriciteMesure() != null) q.setFebriciteMesure(dto.getFebriciteMesure());
+        if (dto.getEcoulementLiquide() != null) q.setEcoulementLiquide(dto.getEcoulementLiquide());
+        if (dto.getDepigmentationPeau() != null) q.setDepigmentationPeau(dto.getDepigmentationPeau());
+        if (dto.getPositionFoetus() != null) q.setPositionFoetus(dto.getPositionFoetus());
+        if (dto.getObservanceFer() != null) q.setObservanceFer(dto.getObservanceFer());
+        if (dto.getObservanceAcideFolique() != null) q.setObservanceAcideFolique(dto.getObservanceAcideFolique());
+        if (dto.getDrepanocytose() != null) q.setDrepanocytose(dto.getDrepanocytose());
+        if (dto.getAntecedentPsychiatrique() != null) q.setAntecedentPsychiatrique(dto.getAntecedentPsychiatrique());
+        if (dto.getVaccinAntitetanique() != null) q.setVaccinAntitetanique(dto.getVaccinAntitetanique());
+        if (dto.getVaccinAntipalludique() != null) q.setVaccinAntipalludique(dto.getVaccinAntipalludique());
+        if (dto.getVaccinCoqueluche() != null) q.setVaccinCoqueluche(dto.getVaccinCoqueluche());
+        if (dto.getNotesMedecin() != null) q.setNotesMedecin(dto.getNotesMedecin());
+        if (dto.getSuiviIntensifConseille() != null) q.setSuiviIntensifConseille(dto.getSuiviIntensifConseille());
 
         if (dto.getExamenClinique() != null) {
-            entity.setToucheVaginalPerimetre(dto.getExamenClinique().getPerimetre());
-            entity.setToucheVaginalHauteurUterine(dto.getExamenClinique().getHauteurUterine());
+            q.setToucheVaginalPerimetre(dto.getExamenClinique().getPerimetre());
+            q.setToucheVaginalHauteurUterine(dto.getExamenClinique().getHauteurUterine());
         }
-
-        entity.setObservanceMedicaments(dto.getObservanceMedicaments());
-
         if (dto.getHypertensionArterielle() != null) {
-            entity.setHypertensionSystolique(dto.getHypertensionArterielle().getSystolique());
-            entity.setHypertensionDiastolique(dto.getHypertensionArterielle().getDiastolique());
+            q.setHypertensionSystolique(dto.getHypertensionArterielle().getSystolique());
+            q.setHypertensionDiastolique(dto.getHypertensionArterielle().getDiastolique());
         }
-
-        entity.setDreapanocytose(dto.getDreapanocytose());
-
         if (dto.getDiabetePreexistant() != null) {
-            entity.setDiabetePreexistant(dto.getDiabetePreexistant().getPresent());
-            if (dto.getDiabetePreexistant().getPresent() != null && dto.getDiabetePreexistant().getPresent()) {
-                entity.setDiabetePreexistantJeun(dto.getDiabetePreexistant().getJeun());
-                entity.setDiabetePreexistantPost2h(dto.getDiabetePreexistant().getPost2h());
-            }
+            q.setDiabetePreexistant(dto.getDiabetePreexistant().getPresent());
+            q.setDiabetePreexistantJeun(dto.getDiabetePreexistant().getJeun());
+            q.setDiabetePreexistantPost2h(dto.getDiabetePreexistant().getPost2h());
         }
-
         if (dto.getDiabeteGestationnel() != null) {
-            entity.setDiabeteGestationnel(dto.getDiabeteGestationnel().getPresent());
-            if (dto.getDiabeteGestationnel().getPresent() != null && dto.getDiabeteGestationnel().getPresent()) {
-                entity.setDiabeteGestationelDescription(dto.getDiabeteGestationnel().getDescription());
-            }
+            q.setDiabeteGestationnel(dto.getDiabeteGestationnel().getPresent());
+            q.setDiabeteGestationelDescription(dto.getDiabeteGestationnel().getDescription());
         }
-
         if (dto.getBandelette() != null) {
-            entity.setBandelette(dto.getBandelette().getPresent());
-            entity.setBandelettObservation(dto.getBandelette().getObservation());
+            q.setBandelette(dto.getBandelette().getPresent());
+            q.setBandelettObservation(dto.getBandelette().getObservation());
         }
-
         if (dto.getEchographie() != null) {
-            entity.setEchographie(dto.getEchographie().getPresent());
-            entity.setEchographieDescription(dto.getEchographie().getObservation());
+            q.setEchographie(dto.getEchographie().getPresent());
+            q.setEchographieDescription(dto.getEchographie().getObservation());
         }
-
         if (dto.getDosageBHCG() != null) {
-            entity.setDosageBhcg(dto.getDosageBHCG().getPresent());
-            entity.setDosageBhcgObservation(dto.getDosageBHCG().getObservation());
+            q.setDosageBhcg(dto.getDosageBHCG().getPresent());
+            q.setDosageBhcgObservation(dto.getDosageBHCG().getObservation());
         }
-
         if (dto.getDoseAgglutinines() != null) {
-            entity.setDoseAgglutinines(dto.getDoseAgglutinines().getPresent());
-            entity.setDoseAgglutininesObservation(dto.getDoseAgglutinines().getObservation());
+            q.setDoseAgglutinines(dto.getDoseAgglutinines().getPresent());
+            q.setDoseAgglutininesObservation(dto.getDoseAgglutinines().getObservation());
         }
-
-        entity.setVih(dto.getVih());
-        entity.setHepatite(dto.getHepatite());
-        entity.setGlycemie(dto.getGlycemie());
-
-        entity.setGroupeSanguinMere(dto.getGroupeSanguinMere());
-        entity.setRhesusMere(dto.getRhesusMere());
-        entity.setGroupeSanguinPere(dto.getGroupeSanguinPere());
-        entity.setRhesusPere(dto.getRhesusPere());
-
-        entity.setPositionFoetus(dto.getPositionFoetus());
-        entity.setVaccinations(dto.getVaccinations());
+        if (dto.getVih() != null) q.setVih(dto.getVih());
+        if (dto.getHepatite() != null) q.setHepatite(dto.getHepatite());
+        if (dto.getGlycemie() != null) q.setGlycemie(dto.getGlycemie());
     }
 }

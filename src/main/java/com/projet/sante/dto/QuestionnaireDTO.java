@@ -14,118 +14,128 @@ import java.util.UUID;
 @AllArgsConstructor
 public class QuestionnaireDTO {
     private UUID id;
-    private UUID patienteId;
+    private String patienteId;      // VARCHAR(8) — lien patient-service
+    private Long grossesseId;       // lien vers la grossesse
     private LocalDateTime dateCreation;
     private LocalDateTime dateModification;
-    private String statut; // BROUILLON, COMPLET, VALIDE
+    private String statut;          // BROUILLON, COMPLET, VALIDE
 
-    // Informations démographiques
+    // === Informations démographiques ===
     private LocalDate dateAccouchementPrevue;
     private LocalDate dateAccouchementEffective;
     private String lieuResidence;
     private String personneTransport;
+    private String lieuPrevuAccouchement;
+    private LocalDate dateDerniereRegles;
+    private Integer semainesAmenorrhees;
 
-    // Âge et facteurs
+    // === Âge et facteurs ===
     private Integer age;
     private Boolean ageRisque;
 
-    // Antécédents
-    private List<String> antecedentMedical;
-    private List<String> antecedentObstetrique;
+    // === Antécédents ===
+    private List<String> antecedentMedical;     // HTA, Diabète, Drépanocytose, Paludisme...
+    private List<String> antecedentObstetrique; // Césarienne, Fausse couche, Avortement...
     private Boolean antecedentPsychiatrique;
+    private List<String> traitementsMedicaux;
 
-    // Grossesse
+    // === Grossesse ===
     private Boolean grossesseMultiple;
     private Integer nombreGrossesses;
     private Boolean coupleStable;
-    private Boolean grossesseDesire;
+    private Boolean grossesseDesiree;
 
-    // Mode de vie
+    // === Mode de vie ===
     private String milieuVie;
-    private Boolean allaitement;
+    private String allaitement;     // NATUREL, ARTIFICIEL, NON
     private Boolean alcool;
+    private Boolean drogues;
+    private Boolean mutilations;
+    private Boolean maltraitance;
 
-    // Symptômes et signes
+    // === Groupe sanguin ===
+    private String groupeSanguinMere;
+    private String rhesusMere;      // POSITIF, NEGATIF
+    private String groupeSanguinPere;
+    private String rhesusPere;
+
+    // === Fraterie ===
+    private Integer nbEnfantsTotal;
+    private Integer nbEnfantsDecedes;
+    private String causesDeces;
+
+    // === Symptômes et mesures ===
     private Double imc;
+    private Double poids;
+    private Double taille;
     private String saignements;
     private Boolean fievre;
     private Double febriciteMesure;
     private String ecoulementLiquide;
     private Boolean depigmentationPeau;
 
-    // Examen clinique
+    // === Examen clinique ===
     private ExamenCliniqueDTo examenClinique;
+    private String positionFoetus;
 
-    // Observations
-    private Boolean observanceMedicaments;
+    // === Observance médicamenteuse ===
+    private Boolean observanceFer;
+    private Boolean observanceAcideFolique;
 
-    // Pathologies (CPPDN)
+    // === Pathologies CPDPN ===
     private HypertensionDTO hypertensionArterielle;
-    private Boolean dreapanocytose;
+    private Boolean drepanocytose;
+    private Boolean antecedentPsychiatriqueTraite;
 
-    // Diabète
+    // === Diabète ===
     private DiabetePreexistantDTO diabetePreexistant;
     private DiabeteGestationelDTO diabeteGestationnel;
 
-    // Examens biologiques
+    // === Examens biologiques ===
     private ExamenBiologiqueDTO bandelette;
     private ExamenBiologiqueDTO echographie;
     private ExamenBiologiqueDTO dosageBHCG;
     private ExamenBiologiqueDTO doseAgglutinines;
-
     private Boolean vih;
     private Boolean hepatite;
     private Boolean glycemie;
 
-    // Groupes sanguins
-    private String groupeSanguinMere;
-    private String rhesusMere;
-    private String groupeSanguinPere;
-    private String rhesusPere;
+    // === Vaccinations (individualisées) ===
+    private String vaccinAntitetanique;   // NON_RECU, EN_COURS, RAPPEL_A_FAIRE, A_JOUR
+    private String vaccinAntipalludique;
+    private String vaccinCoqueluche;
 
-    // Position fœtus
-    private String positionFoetus;
+    // === Conclusion médecin ===
+    private String notesMedecin;
+    private Boolean suiviIntensifConseille;
 
-    // Traitements et vaccinations
-    private List<String> traitementsMedicaux;
-    private String vaccinations;
-
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
+    // === Classes imbriquées ===
+    @Data @NoArgsConstructor @AllArgsConstructor
     public static class ExamenCliniqueDTo {
         private Integer perimetre;
         private Integer hauteurUterine;
     }
 
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
+    @Data @NoArgsConstructor @AllArgsConstructor
     public static class HypertensionDTO {
         private Integer systolique;
         private Integer diastolique;
     }
 
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
+    @Data @NoArgsConstructor @AllArgsConstructor
     public static class DiabetePreexistantDTO {
         private Boolean present;
         private String jeun;
         private String post2h;
     }
 
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
+    @Data @NoArgsConstructor @AllArgsConstructor
     public static class DiabeteGestationelDTO {
         private Boolean present;
         private String description;
     }
 
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
+    @Data @NoArgsConstructor @AllArgsConstructor
     public static class ExamenBiologiqueDTO {
         private Boolean present;
         private String observation;

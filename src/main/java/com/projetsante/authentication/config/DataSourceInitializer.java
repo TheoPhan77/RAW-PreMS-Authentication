@@ -12,9 +12,9 @@ import java.sql.ResultSet;
 import java.sql.Statement;
 
 /**
- * Initialise la base de données PostgreSQL très tôt via BeanFactoryPostProcessor.
- * S'exécute avant la création de tous les beans, y compris avant Flyway.
- * Crée la base de données si elle n'existe pas.
+ * Initialise la base de donnÃ©es PostgreSQL trÃ¨s tÃ´t via BeanFactoryPostProcessor.
+ * S'exÃ©cute avant la crÃ©ation de tous les beans, y compris avant Flyway.
+ * CrÃ©e la base de donnÃ©es si elle n'existe pas.
  */
 @Component
 public class DataSourceInitializer implements BeanFactoryPostProcessor, Ordered {
@@ -32,7 +32,7 @@ public class DataSourceInitializer implements BeanFactoryPostProcessor, Ordered 
 
     @Override
     public int getOrder() {
-        // Exécuter avec la plus haute priorité (ordre le plus bas)
+        // ExÃ©cuter avec la plus haute prioritÃ© (ordre le plus bas)
         return Ordered.HIGHEST_PRECEDENCE;
     }
 
@@ -43,26 +43,26 @@ public class DataSourceInitializer implements BeanFactoryPostProcessor, Ordered 
             // Charger le driver PostgreSQL
             Class.forName("org.postgresql.Driver");
             
-            // Connexion à la BD par défaut 'postgres' 
+            // Connexion Ã  la BD par dÃ©faut 'postgres' 
             try (Connection conn = DriverManager.getConnection(postgresUrl, DB_USER, DB_PASSWORD)) {
-                // Vérifier si la base de données existe
+                // VÃ©rifier si la base de donnÃ©es existe
                 try (Statement stmt = conn.createStatement()) {
                     String checkQuery = "SELECT 1 FROM pg_database WHERE datname = '" + DB_NAME + "'";
                     ResultSet rs = stmt.executeQuery(checkQuery);
                     
                     if (!rs.next()) {
-                        // La base n'existe pas, la créer
+                        // La base n'existe pas, la crÃ©er
                         try (Statement createStmt = conn.createStatement()) {
                             createStmt.execute("CREATE DATABASE " + DB_NAME);
-                            System.out.println("\n✓ Base de données '" + DB_NAME + "' créée avec succès.\n");
+                            System.out.println("\nâœ“ Base de donnÃ©es '" + DB_NAME + "' crÃ©Ã©e avec succÃ¨s.\n");
                         }
                     } else {
-                        System.out.println("\n✓ Base de données '" + DB_NAME + "' existe déjà.\n");
+                        System.out.println("\nâœ“ Base de donnÃ©es '" + DB_NAME + "' existe dÃ©jÃ .\n");
                     }
                 }
             }
         } catch (Exception e) {
-            System.err.println("\n⚠ Erreur lors de l'initialisation de la base de données: " + e.getMessage());
+            System.err.println("\nâš  Erreur lors de l'initialisation de la base de donnÃ©es: " + e.getMessage());
             e.printStackTrace();
         }
     }

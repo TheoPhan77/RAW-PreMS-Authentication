@@ -1,0 +1,40 @@
+Exception in thread "main" java.lang.reflect.InvocationTargetException
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.springframework.boot.loader.launch.Launcher.launch(Launcher.java:106)
+	at org.springframework.boot.loader.launch.Launcher.launch(Launcher.java:64)
+	at org.springframework.boot.loader.launch.JarLauncher.main(JarLauncher.java:40)
+Caused by: java.lang.ExceptionInInitializerError
+	at com.projetsante.authentication.AuthenticationServiceApplication.main(AuthenticationServiceApplication.java:10)
+	... 7 more
+Caused by: java.io.UncheckedIOException: java.io.EOFException
+	at org.springframework.boot.loader.zip.ZipContent.loadZipCentralDirectoryFileHeaderRecord(ZipContent.java:267)
+	at org.springframework.boot.loader.zip.ZipContent.getEntry(ZipContent.java:216)
+	at org.springframework.boot.loader.zip.ZipContent.getEntry(ZipContent.java:201)
+	at org.springframework.boot.loader.zip.ZipContent$Loader.load(ZipContent.java:552)
+	at org.springframework.boot.loader.zip.ZipContent.open(ZipContent.java:384)
+	at org.springframework.boot.loader.zip.ZipContent.open(ZipContent.java:373)
+	at org.springframework.boot.loader.jar.NestedJarFileResources.<init>(NestedJarFileResources.java:60)
+	at org.springframework.boot.loader.jar.NestedJarFile.<init>(NestedJarFile.java:147)
+	at org.springframework.boot.loader.jar.NestedJarFile.<init>(NestedJarFile.java:124)
+	at org.springframework.boot.loader.net.protocol.jar.UrlNestedJarFile.<init>(UrlNestedJarFile.java:42)
+	at org.springframework.boot.loader.net.protocol.jar.UrlJarFileFactory.createJarFileForNested(UrlJarFileFactory.java:86)
+	at org.springframework.boot.loader.net.protocol.jar.UrlJarFileFactory.createJarFile(UrlJarFileFactory.java:55)
+	at org.springframework.boot.loader.net.protocol.jar.UrlJarFiles.getOrCreate(UrlJarFiles.java:72)
+	at org.springframework.boot.loader.net.protocol.jar.JarUrlConnection.connect(JarUrlConnection.java:289)
+	at org.springframework.boot.loader.net.protocol.jar.JarUrlConnection.getJarFile(JarUrlConnection.java:99)
+	at org.springframework.boot.loader.net.protocol.jar.JarUrlClassLoader.getJarFile(JarUrlClassLoader.java:188)
+	at org.springframework.boot.loader.net.protocol.jar.JarUrlClassLoader.definePackage(JarUrlClassLoader.java:146)
+	at org.springframework.boot.loader.net.protocol.jar.JarUrlClassLoader.definePackageIfNecessary(JarUrlClassLoader.java:129)
+	at org.springframework.boot.loader.net.protocol.jar.JarUrlClassLoader.loadClass(JarUrlClassLoader.java:102)
+	at org.springframework.boot.loader.launch.LaunchedClassLoader.loadClass(LaunchedClassLoader.java:91)
+	at java.base/java.lang.ClassLoader.loadClass(ClassLoader.java:525)
+	at org.springframework.boot.SpringApplication.<clinit>(SpringApplication.java:202)
+	... 8 more
+Caused by: java.io.EOFException
+	at org.springframework.boot.loader.zip.DataBlock.readFully(DataBlock.java:66)
+	at org.springframework.boot.loader.zip.ZipCentralDirectoryFileHeaderRecord.load(ZipCentralDirectoryFileHeaderRecord.java:198)
+	at org.springframework.boot.loader.zip.ZipContent.loadZipCentralDirectoryFileHeaderRecord(ZipContent.java:261)
+	... 29 more

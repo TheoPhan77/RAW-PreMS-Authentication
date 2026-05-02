@@ -10,11 +10,9 @@ import java.util.UUID;
 
 @Repository
 public interface QuestionnaireRepository extends JpaRepository<Questionnaire, UUID> {
-    List<Questionnaire> findByPatienteIdOrderByDateCreationDesc(UUID patienteId);
-    
-    Optional<Questionnaire> findByIdAndPatienteId(UUID id, UUID patienteId);
-    
-    List<Questionnaire> findByPatienteIdAndStatut(UUID patienteId, Questionnaire.Statut statut);
-    
-    Optional<Questionnaire> findFirstByPatienteIdOrderByDateCreationDesc(UUID patienteId);
+    List<Questionnaire> findByPatienteIdOrderByDateCreationDesc(String patienteId);
+    Optional<Questionnaire> findFirstByPatienteIdOrderByDateCreationDesc(String patienteId);
+    Optional<Questionnaire> findFirstByGrossesseIdOrderByDateCreationDesc(Long grossesseId);
+    Optional<Questionnaire> findByIdAndPatienteId(UUID id, String patienteId);
+    Optional<Questionnaire> findFirstByPatienteIdAndGrossesseIdIsNullOrderByDateCreationDesc(String patienteId);
 }
