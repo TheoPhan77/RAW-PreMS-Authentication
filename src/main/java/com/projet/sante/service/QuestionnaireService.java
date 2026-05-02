@@ -114,14 +114,18 @@ public class QuestionnaireService {
                     .collect(Collectors.toList()));
         }
 
-        return questionnaireRepository.save(q);
+        Questionnaire saved = questionnaireRepository.save(q);
+        saved.setNiveauRisqueCalcule(calculerNiveauRisque(saved));
+        return saved;
     }
 
     public Questionnaire mettreAJour(UUID id, QuestionnaireDTO dto) {
         Questionnaire q = questionnaireRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Questionnaire non trouvé : " + id));
         applyDTO(dto, q);
-        return questionnaireRepository.save(q);
+        Questionnaire saved = questionnaireRepository.save(q);
+        saved.setNiveauRisqueCalcule(calculerNiveauRisque(saved));
+        return saved;
     }
 
     public void validerQuestionnaire(UUID id) {
@@ -214,5 +218,35 @@ public class QuestionnaireService {
         if (dto.getVih() != null) q.setVih(dto.getVih());
         if (dto.getHepatite() != null) q.setHepatite(dto.getHepatite());
         if (dto.getGlycemie() != null) q.setGlycemie(dto.getGlycemie());
+    }
+
+    private String calculerNiveauRisque(Questionnaire q) {
+        // HAUT : facteurs sévères
+        boolean haut =
+            Boolean.TRUE.equals(q.getAgeRisque()) ||
+            Boolean.TRUE.equals(q.getGrossesseMultiple()) ||
+            Boolean.TRUE.equals(q.getDiabetePreexistant()) ||
+            Boolean.TRUE.equals(q.getDiabeteGestationnel()) ||
+            Boolean.TRUE.equals(q.getVih()) ||
+            Boolean.TRUE.equals(q.getDrepanocytose()) ||
+            Boolean.TRUE.equals(q.getSuiviIntensifConseille()) ||
+            (q.getHypertensionSystolique() != null && q.getHypertensionSystolique() >= 140) ||
+            (q.getHypertensionDiastolique() != null && q.getHypertensionDiastolique() >= 90) ||
+            (q.getNbEnfantsDecedes() != null && q.getNbEnfantsDecedes() >= 2);
+
+        if (haut) return "HAUT";
+
+        // MOYEN : facteurs modérés
+        boolean moyen =
+            Boolean.TRUE.equals(q.getAntecedentPsychiatrique()) ||
+            Boolean.TRUE.equals(q.getMutilations()) ||
+            Boolean.TRUE.equals(q.getMaltraitance()) ||
+            Boolean.TRUE.equals(q.getHepatite()) ||
+            Boolean.TRUE.equals(q.getAlcool()) ||
+            Boolean.TRUE.equals(q.getDrogues()) ||
+            (q.getNbEnfantsDecedes() != null && q.getNbEnfantsDecedes() >= 1) ||
+            (q.getNombreGrossesses() != null && q.getNombreGrossesses() >= 5);
+
+        return moyen ? "MOYEN" : "BAS";
     }
 }

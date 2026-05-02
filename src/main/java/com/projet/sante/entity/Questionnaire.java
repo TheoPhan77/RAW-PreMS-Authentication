@@ -254,6 +254,10 @@ public class Questionnaire {
     @OneToMany(mappedBy = "questionnaire", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<QuestionnaireTraitement> traitements;
 
+    // Calculé dynamiquement à chaque sauvegarde — non persisté
+    @Transient
+    private String niveauRisqueCalcule;
+
     @PrePersist
     protected void onCreate() {
         dateCreation = LocalDateTime.now();

@@ -3,7 +3,10 @@ package com.projetsante.authentication.controllers;
 import com.projet.sante.dto.QuestionnaireDTO;
 import com.projet.sante.entity.Questionnaire;
 import com.projet.sante.service.QuestionnaireService;
+import com.projetsante.authentication.utils.JwtGenerator;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -64,10 +67,19 @@ public class QuestionnaireController {
         return ResponseEntity.ok(questionnaireService.mettreAJour(id, dto));
     }
 
-    // PUT /questionnaires/{id}/valider — valider le questionnaire
+    // PUT /questionnaires/{id}/valider — réservé au médecin PRINCIPAL
     @PutMapping("/{id}/valider")
-    public ResponseEntity<Void> valider(@PathVariable UUID id) {
+    public ResponseEntity<Void> valider(@PathVariable UUID id, HttpServletRequest request) {
+        String token = extraireToken(request);
+        if (token == null || !"PRINCIPAL".equals(JwtGenerator.getRoleFromJwt(token))) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         questionnaireService.validerQuestionnaire(id);
         return ResponseEntity.ok().build();
+    }
+
+    private String extraireToken(HttpServletRequest request) {
+        String bearer = request.getHeader("Authorization");
+        return (bearer != null && bearer.startsWith("Bearer ")) ? bearer.substring(7) : null;
     }
 }
