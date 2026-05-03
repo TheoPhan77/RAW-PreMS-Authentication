@@ -144,6 +144,9 @@ public class Questionnaire {
     @Column(name = "maltraitance")
     private Boolean maltraitance;
 
+    @Column(name = "addictions_autres", columnDefinition = "TEXT")
+    private String addictionsAutres;
+
     @Column(name = "drogues")
     private Boolean drogues;
 
@@ -176,6 +179,9 @@ public class Questionnaire {
 
     @Column(name = "antecedent_psychiatrique")
     private Boolean antecedentPsychiatrique;
+
+    @Column(name = "antecedent_psychiatrique_desc", columnDefinition = "TEXT")
+    private String antecedentPsychiatriqueDesc;
 
     // === Diabète ===
     @Column(name = "diabete_preexistant")
@@ -237,12 +243,24 @@ public class Questionnaire {
     @Column(name = "vaccin_coqueluche")
     private String vaccinCoqueluche;
 
+    @Column(name = "vaccins_additionnels", columnDefinition = "TEXT")
+    private String vaccinsAdditionnels;
+
     // === Conclusion médecin ===
     @Column(name = "notes_medecin", columnDefinition = "TEXT")
     private String notesMedecin;
 
     @Column(name = "suivi_intensif_conseille")
     private Boolean suiviIntensifConseille;
+
+    @Column(name = "suivi_intensif_precisions", columnDefinition = "TEXT")
+    private String suiviIntensifPrecisions;
+
+    @Column(name = "modifie_par_id", length = 30)
+    private String modifieParId;
+
+    @Column(name = "modifie_par_nom", length = 100)
+    private String modifieParNom;
 
     // === Relations ===
     @OneToMany(mappedBy = "questionnaire", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -253,6 +271,9 @@ public class Questionnaire {
 
     @OneToMany(mappedBy = "questionnaire", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<QuestionnaireTraitement> traitements;
+
+    @Column(name = "traitements_a_prendre", columnDefinition = "TEXT")
+    private String traitementsAPrendre;
 
     // Calculé dynamiquement à chaque sauvegarde — non persisté
     @Transient

@@ -1,0 +1,3 @@
+ALTER TABLE consultation
+    ADD COLUMN IF NOT EXISTS cree_par_id  VARCHAR(30),
+    ADD COLUMN IF NOT EXISTS cree_par_nom VARCHAR(100);
