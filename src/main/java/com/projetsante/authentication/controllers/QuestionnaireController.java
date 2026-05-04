@@ -71,7 +71,11 @@ public class QuestionnaireController {
     @PutMapping("/{id}/valider")
     public ResponseEntity<Void> valider(@PathVariable UUID id, HttpServletRequest request) {
         String token = extraireToken(request);
-        if (token == null || !"PRINCIPAL".equals(JwtGenerator.getRoleFromJwt(token))) {
+        try {
+            if (token == null || !"PRINCIPAL".equals(JwtGenerator.getRoleFromJwt(token))) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
+        } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         questionnaireService.validerQuestionnaire(id);
