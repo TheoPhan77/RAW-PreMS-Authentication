@@ -52,6 +52,7 @@ public class QuestionnaireDTO {
     private Boolean drogues;
     private Boolean mutilations;
     private Boolean maltraitance;
+    private String addictionsAutres;
 
     // === Groupe sanguin ===
     private String groupeSanguinMere;
@@ -104,10 +105,14 @@ public class QuestionnaireDTO {
     private String vaccinAntitetanique;   // NON_RECU, EN_COURS, RAPPEL_A_FAIRE, A_JOUR
     private String vaccinAntipalludique;
     private String vaccinCoqueluche;
+    private String vaccinsAdditionnels;
 
     // === Conclusion médecin ===
     private String notesMedecin;
     private Boolean suiviIntensifConseille;
+    private String suiviIntensifPrecisions;
+    private String modifieParId;
+    private String modifieParNom;
 
     // === Classes imbriquées ===
     @Data @NoArgsConstructor @AllArgsConstructor

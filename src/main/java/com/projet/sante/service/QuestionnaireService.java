@@ -156,6 +156,7 @@ public class QuestionnaireService {
         if (dto.getDrogues() != null) q.setDrogues(dto.getDrogues());
         if (dto.getMutilations() != null) q.setMutilations(dto.getMutilations());
         if (dto.getMaltraitance() != null) q.setMaltraitance(dto.getMaltraitance());
+        if (dto.getAddictionsAutres() != null) q.setAddictionsAutres(dto.getAddictionsAutres());
         if (dto.getGroupeSanguinMere() != null) q.setGroupeSanguinMere(dto.getGroupeSanguinMere());
         if (dto.getRhesusMere() != null) q.setRhesusMere(dto.getRhesusMere());
         if (dto.getGroupeSanguinPere() != null) q.setGroupeSanguinPere(dto.getGroupeSanguinPere());
@@ -179,8 +180,12 @@ public class QuestionnaireService {
         if (dto.getVaccinAntitetanique() != null) q.setVaccinAntitetanique(dto.getVaccinAntitetanique());
         if (dto.getVaccinAntipalludique() != null) q.setVaccinAntipalludique(dto.getVaccinAntipalludique());
         if (dto.getVaccinCoqueluche() != null) q.setVaccinCoqueluche(dto.getVaccinCoqueluche());
+        if (dto.getVaccinsAdditionnels() != null) q.setVaccinsAdditionnels(dto.getVaccinsAdditionnels());
         if (dto.getNotesMedecin() != null) q.setNotesMedecin(dto.getNotesMedecin());
         if (dto.getSuiviIntensifConseille() != null) q.setSuiviIntensifConseille(dto.getSuiviIntensifConseille());
+        if (dto.getSuiviIntensifPrecisions() != null) q.setSuiviIntensifPrecisions(dto.getSuiviIntensifPrecisions());
+        if (dto.getModifieParId() != null) q.setModifieParId(dto.getModifieParId());
+        if (dto.getModifieParNom() != null) q.setModifieParNom(dto.getModifieParNom());
 
         if (dto.getExamenClinique() != null) {
             q.setToucheVaginalPerimetre(dto.getExamenClinique().getPerimetre());
