@@ -38,6 +38,7 @@ public class QuestionnaireDTO {
     private List<String> antecedentObstetrique; // Césarienne, Fausse couche, Avortement...
     private Boolean antecedentPsychiatrique;
     private List<String> traitementsMedicaux;
+    private String traitementsAPrendre;
 
     // === Grossesse ===
     private Boolean grossesseMultiple;

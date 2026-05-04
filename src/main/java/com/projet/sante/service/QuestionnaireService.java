@@ -10,7 +10,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -18,10 +17,6 @@ import java.util.stream.Collectors;
 public class QuestionnaireService {
 
     private final QuestionnaireRepository questionnaireRepository;
-    private final QuestionnaireAntecedentMedicalRepository antecedentMedicalRepository;
-    private final QuestionnaireAntecedentObstretriqueRepository antecedentObstretriqueRepository;
-    private final QuestionnaireTraitementRepository traitementRepository;
-
     public List<Questionnaire> getQuestionnairesByPatiente(String patienteId) {
         return questionnaireRepository.findByPatienteIdOrderByDateCreationDesc(patienteId);
     }
@@ -35,6 +30,36 @@ public class QuestionnaireService {
         return questionnaireRepository
                 .findFirstByPatienteIdAndGrossesseIdIsNullOrderByDateCreationDesc(patienteId)
                 .orElse(null);
+    }
+
+    public Questionnaire sauvegarderQuestionnaire(String patienteId, Long grossesseId, QuestionnaireDTO dto) {
+        Questionnaire q;
+        if (dto.getId() != null) {
+            q = questionnaireRepository.findById(dto.getId()).orElse(new Questionnaire());
+        } else {
+            q = questionnaireRepository
+                    .findFirstByGrossesseIdOrderByDateCreationDesc(grossesseId)
+                    .orElse(new Questionnaire());
+        }
+
+        q.setPatienteId(patienteId);
+        q.setGrossesseId(grossesseId);
+        if (q.getStatut() == null) q.setStatut(Questionnaire.Statut.BROUILLON);
+
+        applyDTO(dto, q);
+        if (dto.getAntecedentMedical() != null) {
+            replaceAntecedentsMedicaux(q, dto.getAntecedentMedical());
+        }
+        if (dto.getAntecedentObstetrique() != null) {
+            replaceAntecedentsObstetriques(q, dto.getAntecedentObstetrique());
+        }
+        if (dto.getTraitementsMedicaux() != null) {
+            replaceTraitements(q, dto.getTraitementsMedicaux());
+        }
+
+        Questionnaire saved = questionnaireRepository.save(q);
+        saved.setNiveauRisqueCalcule(calculerNiveauRisque(saved));
+        return saved;
     }
 
     public Questionnaire sauvegarderDossierPatiente(String patienteId, QuestionnaireDTO dto) {
@@ -51,67 +76,17 @@ public class QuestionnaireService {
         if (q.getStatut() == null) q.setStatut(Questionnaire.Statut.BROUILLON);
         applyDTO(dto, q);
         if (dto.getAntecedentMedical() != null) {
-            if (q.getId() != null) antecedentMedicalRepository.deleteByQuestionnaireId(q.getId());
-            q.setAntecedentsMedicaux(dto.getAntecedentMedical().stream()
-                    .map(a -> new QuestionnaireAntecedentMedical(null, q, a))
-                    .collect(Collectors.toList()));
+            replaceAntecedentsMedicaux(q, dto.getAntecedentMedical());
         }
+
+        // AntÃ©cÃ©dents obstÃ©tricaux
         if (dto.getAntecedentObstetrique() != null) {
-            if (q.getId() != null) antecedentObstretriqueRepository.deleteByQuestionnaireId(q.getId());
-            q.setAntecedentsObstetrique(dto.getAntecedentObstetrique().stream()
-                    .map(a -> new QuestionnaireAntecedentObstetrique(null, q, a))
-                    .collect(Collectors.toList()));
-        }
-        if (dto.getTraitementsMedicaux() != null) {
-            if (q.getId() != null) traitementRepository.deleteByQuestionnaireId(q.getId());
-            q.setTraitements(dto.getTraitementsMedicaux().stream()
-                    .map(t -> new QuestionnaireTraitement(null, q, t))
-                    .collect(Collectors.toList()));
-        }
-        return questionnaireRepository.save(q);
-    }
-
-    public Questionnaire sauvegarderQuestionnaire(String patienteId, Long grossesseId, QuestionnaireDTO dto) {
-        Questionnaire q;
-
-        if (dto.getId() != null) {
-            q = questionnaireRepository.findById(dto.getId())
-                    .orElse(new Questionnaire());
-        } else {
-            // Chercher un questionnaire existant pour cette grossesse
-            q = questionnaireRepository
-                    .findFirstByGrossesseIdOrderByDateCreationDesc(grossesseId)
-                    .orElse(new Questionnaire());
-        }
-
-        q.setPatienteId(patienteId);
-        q.setGrossesseId(grossesseId);
-        if (q.getStatut() == null) q.setStatut(Questionnaire.Statut.BROUILLON);
-
-        applyDTO(dto, q);
-
-        // Antécédents médicaux
-        if (dto.getAntecedentMedical() != null) {
-            if (q.getId() != null) antecedentMedicalRepository.deleteByQuestionnaireId(q.getId());
-            q.setAntecedentsMedicaux(dto.getAntecedentMedical().stream()
-                    .map(a -> new QuestionnaireAntecedentMedical(null, q, a))
-                    .collect(Collectors.toList()));
-        }
-
-        // Antécédents obstétricaux
-        if (dto.getAntecedentObstetrique() != null) {
-            if (q.getId() != null) antecedentObstretriqueRepository.deleteByQuestionnaireId(q.getId());
-            q.setAntecedentsObstetrique(dto.getAntecedentObstetrique().stream()
-                    .map(a -> new QuestionnaireAntecedentObstetrique(null, q, a))
-                    .collect(Collectors.toList()));
+            replaceAntecedentsObstetriques(q, dto.getAntecedentObstetrique());
         }
 
         // Traitements
         if (dto.getTraitementsMedicaux() != null) {
-            if (q.getId() != null) traitementRepository.deleteByQuestionnaireId(q.getId());
-            q.setTraitements(dto.getTraitementsMedicaux().stream()
-                    .map(t -> new QuestionnaireTraitement(null, q, t))
-                    .collect(Collectors.toList()));
+            replaceTraitements(q, dto.getTraitementsMedicaux());
         }
 
         Questionnaire saved = questionnaireRepository.save(q);
@@ -121,8 +96,21 @@ public class QuestionnaireService {
 
     public Questionnaire mettreAJour(UUID id, QuestionnaireDTO dto) {
         Questionnaire q = questionnaireRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Questionnaire non trouvé : " + id));
+                .orElseThrow(() -> new RuntimeException("Questionnaire non trouvÃ© : " + id));
         applyDTO(dto, q);
+
+        if (dto.getAntecedentMedical() != null) {
+            replaceAntecedentsMedicaux(q, dto.getAntecedentMedical());
+        }
+
+        if (dto.getAntecedentObstetrique() != null) {
+            replaceAntecedentsObstetriques(q, dto.getAntecedentObstetrique());
+        }
+
+        if (dto.getTraitementsMedicaux() != null) {
+            replaceTraitements(q, dto.getTraitementsMedicaux());
+        }
+
         Questionnaire saved = questionnaireRepository.save(q);
         saved.setNiveauRisqueCalcule(calculerNiveauRisque(saved));
         return saved;
@@ -130,12 +118,12 @@ public class QuestionnaireService {
 
     public void validerQuestionnaire(UUID id) {
         Questionnaire q = questionnaireRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Questionnaire non trouvé"));
+                .orElseThrow(() -> new RuntimeException("Questionnaire non trouvÃ©"));
         q.setStatut(Questionnaire.Statut.VALIDE);
         questionnaireRepository.save(q);
     }
 
-    // Applique le DTO vers l'entité (tous champs)
+    // Applique le DTO vers l'entitÃ© (tous champs)
     private void applyDTO(QuestionnaireDTO dto, Questionnaire q) {
         if (dto.getDateAccouchementPrevue() != null) q.setDateAccouchementPrevue(dto.getDateAccouchementPrevue());
         if (dto.getDateAccouchementEffective() != null) q.setDateAccouchementEffective(dto.getDateAccouchementEffective());
@@ -172,6 +160,7 @@ public class QuestionnaireService {
         if (dto.getFebriciteMesure() != null) q.setFebriciteMesure(dto.getFebriciteMesure());
         if (dto.getEcoulementLiquide() != null) q.setEcoulementLiquide(dto.getEcoulementLiquide());
         if (dto.getDepigmentationPeau() != null) q.setDepigmentationPeau(dto.getDepigmentationPeau());
+        if (dto.getTraitementsAPrendre() != null) q.setTraitementsAPrendre(dto.getTraitementsAPrendre());
         if (dto.getPositionFoetus() != null) q.setPositionFoetus(dto.getPositionFoetus());
         if (dto.getObservanceFer() != null) q.setObservanceFer(dto.getObservanceFer());
         if (dto.getObservanceAcideFolique() != null) q.setObservanceAcideFolique(dto.getObservanceAcideFolique());
@@ -225,8 +214,52 @@ public class QuestionnaireService {
         if (dto.getGlycemie() != null) q.setGlycemie(dto.getGlycemie());
     }
 
+    private void replaceAntecedentsMedicaux(Questionnaire q, List<String> values) {
+        List<QuestionnaireAntecedentMedical> current = q.getAntecedentsMedicaux();
+        if (current == null) {
+            current = new ArrayList<>();
+            q.setAntecedentsMedicaux(current);
+        } else {
+            current.clear();
+        }
+        for (String value : values) {
+            if (value != null && !value.isBlank()) {
+                current.add(new QuestionnaireAntecedentMedical(null, q, value));
+            }
+        }
+    }
+
+    private void replaceAntecedentsObstetriques(Questionnaire q, List<String> values) {
+        List<QuestionnaireAntecedentObstetrique> current = q.getAntecedentsObstetrique();
+        if (current == null) {
+            current = new ArrayList<>();
+            q.setAntecedentsObstetrique(current);
+        } else {
+            current.clear();
+        }
+        for (String value : values) {
+            if (value != null && !value.isBlank()) {
+                current.add(new QuestionnaireAntecedentObstetrique(null, q, value));
+            }
+        }
+    }
+
+    private void replaceTraitements(Questionnaire q, List<String> values) {
+        List<QuestionnaireTraitement> current = q.getTraitements();
+        if (current == null) {
+            current = new ArrayList<>();
+            q.setTraitements(current);
+        } else {
+            current.clear();
+        }
+        for (String value : values) {
+            if (value != null && !value.isBlank()) {
+                current.add(new QuestionnaireTraitement(null, q, value));
+            }
+        }
+    }
     private String calculerNiveauRisque(Questionnaire q) {
-        // HAUT : facteurs sévères
+        // HAUT : facteurs sÃ©vÃ¨res
         boolean haut =
             Boolean.TRUE.equals(q.getAgeRisque()) ||
             Boolean.TRUE.equals(q.getGrossesseMultiple()) ||
@@ -241,7 +274,7 @@ public class QuestionnaireService {
 
         if (haut) return "HAUT";
 
-        // MOYEN : facteurs modérés
+        // MOYEN : facteurs modÃ©rÃ©s
         boolean moyen =
             Boolean.TRUE.equals(q.getAntecedentPsychiatrique()) ||
             Boolean.TRUE.equals(q.getMutilations()) ||
@@ -255,3 +288,4 @@ public class QuestionnaireService {
         return moyen ? "MOYEN" : "BAS";
     }
 }
+

@@ -71,11 +71,8 @@ public class QuestionnaireController {
     @PutMapping("/{id}/valider")
     public ResponseEntity<Void> valider(@PathVariable UUID id, HttpServletRequest request) {
         String token = extraireToken(request);
-        try {
-            if (token == null || !"PRINCIPAL".equals(JwtGenerator.getRoleFromJwt(token))) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-            }
-        } catch (Exception e) {
+        String role = token != null ? JwtGenerator.getRoleFromJwt(token) : null;
+        if (!isPrincipalRole(role)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         questionnaireService.validerQuestionnaire(id);
@@ -85,5 +82,9 @@ public class QuestionnaireController {
     private String extraireToken(HttpServletRequest request) {
         String bearer = request.getHeader("Authorization");
         return (bearer != null && bearer.startsWith("Bearer ")) ? bearer.substring(7) : null;
+    }
+
+    private boolean isPrincipalRole(String role) {
+        return "PRINCIPAL".equals(role) || "MEDECIN_PRINCIPAL".equals(role);
     }
 }

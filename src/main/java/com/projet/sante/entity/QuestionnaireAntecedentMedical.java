@@ -1,9 +1,12 @@
 package com.projet.sante.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 import java.util.UUID;
 
 @Data
@@ -18,6 +21,9 @@ public class QuestionnaireAntecedentMedical {
 
     @ManyToOne
     @JoinColumn(name = "id_questionnaire", nullable = false)
+    @JsonIgnore
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private Questionnaire questionnaire;
 
     @Column(name = "antecedent", nullable = false)
