@@ -19,11 +19,16 @@ import java.sql.Statement;
 @Component
 public class DataSourceInitializer implements BeanFactoryPostProcessor, Ordered {
 
-    private static final String DB_HOST = "localhost";
-    private static final String DB_PORT = "5432";
-    private static final String DB_NAME = "sante_db";
-    private static final String DB_USER = "postgres";
-    private static final String DB_PASSWORD = "aiyohzah9T";
+    private static final String DB_HOST = env("DB_HOST", "localhost");
+    private static final String DB_PORT = env("DB_PORT", "5432");
+    private static final String DB_NAME = env("DB_NAME", "sante_db");
+    private static final String DB_USER = env("DB_USERNAME", "postgres");
+    private static final String DB_PASSWORD = env("DB_PASSWORD", "aiyohzah9T");
+
+    private static String env(String name, String fallback) {
+        String v = System.getenv(name);
+        return (v != null && !v.isEmpty()) ? v : fallback;
+    }
 
     @Override
     public void postProcessBeanFactory(ConfigurableListableBeanFactory beanFactory) throws BeansException {
