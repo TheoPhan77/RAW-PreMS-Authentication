@@ -6,7 +6,7 @@ DO $$
 BEGIN
     IF EXISTS (
         SELECT 1 FROM information_schema.columns
-        WHERE table_name = 'consultation' 
+        WHERE table_name = 'consultation'
           AND column_name = 'date_heure_debut'
           AND is_nullable = 'NO'
     ) THEN
@@ -20,7 +20,7 @@ DO $$
 BEGIN
     IF EXISTS (
         SELECT 1 FROM information_schema.columns
-        WHERE table_name = 'consultation' 
+        WHERE table_name = 'consultation'
           AND column_name = 'id_personne'
           AND is_nullable = 'NO'
     ) THEN
@@ -34,7 +34,7 @@ DO $$
 BEGIN
     IF EXISTS (
         SELECT 1 FROM information_schema.columns
-        WHERE table_name = 'consultation' 
+        WHERE table_name = 'consultation'
           AND column_name = 'resume_consultation'
           AND is_nullable = 'NO'
     ) THEN
@@ -48,7 +48,7 @@ DO $$
 BEGIN
     IF EXISTS (
         SELECT 1 FROM information_schema.columns
-        WHERE table_name = 'consultation' 
+        WHERE table_name = 'consultation'
           AND column_name = 'id_statut'
           AND is_nullable = 'NO'
     ) THEN
@@ -62,7 +62,7 @@ DO $$
 BEGIN
     IF EXISTS (
         SELECT 1 FROM information_schema.columns
-        WHERE table_name = 'consultation' 
+        WHERE table_name = 'consultation'
           AND column_name = 'date_heure_fin'
           AND is_nullable = 'NO'
     ) THEN
